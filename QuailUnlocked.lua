@@ -735,7 +735,7 @@ function Library:CreateKeySystem(options)
             BackgroundColor3 = Theme.AccentDark
         }
         )
-        -- Check the public permanent key locally; no Luarmor request is needed.
+        -- Validate the public permanent key locally.
         local success = key == permanentKey
         local statusMsg = success and "Permanent key accepted!" or "Invalid key."
         if success then
