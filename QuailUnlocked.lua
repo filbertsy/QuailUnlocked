@@ -224,7 +224,6 @@ function Library:CreateKeySystem(options)
     options = options or {}
     local title = options.Title or "QUAIL UNIVERSAL"
     local subtitle = options.Subtitle or "Authentication"
-    local scriptId = options.ScriptId or ""
     local lootlabsUrl = options.LootlabsUrl or ""
     local linkvertiseUrl = options.LinkvertiseUrl or ""
     local workInkUrl = options.WorkInkUrl or ""
@@ -244,30 +243,17 @@ function Library:CreateKeySystem(options)
             savedKey = k:gsub("%s+", "")
         end
     end
-    if savedKey ~= "" and scriptId ~= "" then
-        local autoValid = false
-        local ok, api = pcall(function()
-            return loadstring(game:HttpGet("https://sdkapi-public.luarmor.net/library.lua")) ()
-        end
-        )
-        if ok and api then
-            api.script_id = scriptId
-            local ok2, st = pcall(function()
-                return api.check_key(savedKey)
-            end
-            )
-            if ok2 and st and st.code == "KEY_VALID" then
-                autoValid = true
-            end
-        end
-        if autoValid then
-            task.spawn(onSuccess, savedKey)
-            return nil
-        end
+    -- Public permanent key: skip the GUI when it was saved previously.
+    local permanentKey = "QuailUnlock"
+
+    if savedKey == permanentKey then
+        task.spawn(onSuccess, permanentKey)
+        return nil
+    elseif savedKey ~= "" then
         pcall(function()
             FS.delfile(savedPath)
-        end
-        ) savedKey = ""
+        end)
+        savedKey = ""
     end
     local hasBrandedLinks = lootlabsUrl ~= "" or linkvertiseUrl ~= "" or workInkUrl ~= ""
     local hasLegacyGetKey = not hasBrandedLinks and getKeyUrl ~= ""
@@ -749,41 +735,9 @@ function Library:CreateKeySystem(options)
             BackgroundColor3 = Theme.AccentDark
         }
         )
-        local success, statusMsg = false, ""
-        if scriptId ~= "" then
-            local ok, api = pcall(function()
-                return loadstring(game:HttpGet("https://sdkapi-public.luarmor.net/library.lua")) ()
-            end
-            )
-            if ok and api then
-                api.script_id = scriptId
-                local ok2, st = pcall(function()
-                    return api.check_key(key)
-                end
-                )
-                if ok2 and st then
-                    if st.code == "KEY_VALID" then
-                        success = true
-                        statusMsg = "Key validated!"
-                    elseif st.code == "KEY_EXPIRED" then
-                        statusMsg = "This key has expired."
-                    elseif st.code == "KEY_HWID_LOCKED" then
-                        statusMsg = "Key is linked to another device."
-                    elseif st.code == "KEY_INCORRECT" then
-                        statusMsg = "Invalid key."
-                    else
-                        statusMsg = st.message
-                    end
-                else
-                    statusMsg = "Connection error"
-                end
-            else
-                statusMsg = "Failed to load key lib"
-            end
-        else
-            success = true
-            statusMsg = "Loading..."
-        end
+        -- Check the public permanent key locally; no Luarmor request is needed.
+        local success = key == permanentKey
+        local statusMsg = success and "Permanent key accepted!" or "Invalid key."
         if success then
             statusLabel.Text = statusMsg
             statusLabel.TextColor3 = Theme.Success
@@ -830,11 +784,7 @@ end
 
 QuailUI:CreateKeySystem({
     Title = "QUAIL UNIVERSAL",
-    Subtitle = "Key System | 1 checkpoint, 24h key",
-    ScriptId = "a29177a0adbed682fcef60d92cc0f805",
-    LootlabsUrl = "https://ads.luarmor.net/get_key?for=Lootlabs-zcYHvGGGJNjj",
-    LinkvertiseUrl = "https://ads.luarmor.net/get_key?for=Linkvertise-DWordSJVeXPA",
-    WorkInkUrl = "https://ads.luarmor.net/get_key?for=WorkInk-DWfbAmbYEuas",
+    Subtitle = "Public permanent key | No checkpoints",
     DiscordUrl = "https://discord.gg/quail",
     LogoUrl = "https://raw.githubusercontent.com/QuailLover/libs/refs/heads/main/logo.png",
     OnSuccess = function(key)
